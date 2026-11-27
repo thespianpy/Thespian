@@ -1613,11 +1613,11 @@ newAddress = self.createActor(self, actorClass,
 self.send(targetAddress, message)
 #+end_src
 
-    This is the method used to send a message from the current Actor
-    to another Actor as identified by the ~targetAddress~.  The
-    ~message~ can be anything the current Actor desires, although most
-    ActorSystem implementations will require that the ~message~ can be
-    pickled by the Python ~pickle~ utility.
+    This is the method used to send a message from the current Actor to another
+    Actor as identified by the ~targetAddress~.  The ~message~ can be anything
+    the current Actor desires, although most ActorSystem implementations will
+    require that the ~message~ can be pickled by the Python ~pickle~ utility (see
+    the ~pickle~ documentation for capabilities and concerns).
 
     There is no response to the send, and the message is delivered to
     the target asynchronously.  There is no guarantee that the target
@@ -4103,6 +4103,10 @@ The multiprocTCPBase uses the following [[#hH-a17e6c70-5592-4d06-b818-bd25350c4c
 
   In addition to the above, the logging environment variables described in
   [[#hH-856a7ffe-676b-42a9-95eb-bd89a5810f53][Thespian Internals Logging]] may be set.
+
+  The multiprocTCPBase does not validate or authenticate communications or data
+  content and should only be used on a safe network (e.g. a private network or
+  VPN).  Use a different network-based Actor System if more security is needed.
   
 ** multiprocUDPBase
    :PROPERTIES:
@@ -4188,6 +4192,10 @@ The multiprocUDPBase uses the following [[#hH-a17e6c70-5592-4d06-b818-bd25350c4c
   The multiprocUDPBase system base selects a local IP address to use
   for Actor Addresses in the same manner as described for the
   multiprocTCPBase above.
+
+  The multiprocUDPBase does not validate or authenticate communications or data
+  content and should only be used on a safe network (e.g. a private network or
+  VPN).  Use a different network-based Actor System if more security is needed.
 
 * Potential Concerns and FAQ
   :PROPERTIES:
@@ -4285,8 +4293,14 @@ The multiprocUDPBase uses the following [[#hH-a17e6c70-5592-4d06-b818-bd25350c4c
        [[#hH-5ae05479-5a6d-4f01-bd7d-c4f544f7b98a][registerSourceAuthority]]) and associated sourceHash values
        prevent the ability to inject bad actors into the ActorSystem.
 
-  * *Message Injection* :: Each Actor is responsible for any
-       validation or verification of the messages it receives.
+  * *Message Injection* :: Each Actor is responsible for any validation or
+    verification of the messages it receives.  There are many ways that an
+    adversary with access to the network can generate malicious packets: the
+    Actor system is predicated on the ability to run code and communicate easily
+    between Actors, and the MultiProcTCPBase and MultiProcUDPBase system bases
+    are desighed to facilitate this capability.  As such, no threat protection is
+    provided, and the advice is to only use those system bases on a
+    protected/safe network (e.g. behind a firewall and/or on a VPN).
 
   * *Message Interception* :: To protect messages from snooping, a VPN
        should be used or the configuration should select an
@@ -4326,3 +4340,25 @@ trusted user for the entire environment, the user's influence through
 the ActorSystem should be restricted to only the system they have
 access to.  The /Convention Source Injection/ protection describe
 above assists in this case.
+
+*** Threat Model
+:PROPERTIES:
+:CUSTOM_ID: h:58ab1723-95b7-40a5-8385-76a3baa94aec
+:END:
+
+    The Threat Model is largely based on the selection of which Actor System is
+    used.  For example, the ~simpleSystemBase~ Actor System is a self-contained
+    process and has the level of security associated with a normal standalone
+    application, whereas the ~multiprocTCPBase~ and ~multiprocTCPBase~ Actor
+    Systems communicate over a network are are therefore exposed to various
+    network concerns.
+
+    More explicitly, the ~multiprocTCPBase~ and ~multiprocUDPBase~ Actor Systems
+    are designed to facilitate the use of Actors connecting with each other over
+    a network and exchanging messages easily.  No connection validation or
+    encryption is provided, and messages are serialized and deserialized via
+    ~pickle~, which does not provide protections against bad data or even code
+    execution (see the ~pickle~ documentation for more information).  These
+    systems assume a trusted network (e.g. a private network or VPN); users
+    needing higher levels of network security should use an Actor System designed
+    to provide those levels of security.
